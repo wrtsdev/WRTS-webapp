@@ -1,0 +1,356 @@
+-- Schema v1. Tables for records the WRTS application owns. HubSpot owns contacts, companies and approved deals.
+CREATE TABLE users (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  role VARCHAR(20) NOT NULL,
+  password_hash VARCHAR(255) NULL,
+  is_active TINYINT NOT NULL DEFAULT 1,
+  failed_logins INT NOT NULL DEFAULT 0,
+  locked_until DATETIME NULL,
+  link_hash CHAR(64) NULL UNIQUE,
+  link_expires DATETIME NULL,
+  last_login_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE sessions (
+  id_hash CHAR(64) PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_seen_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  KEY (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE audit_log (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actor_type VARCHAR(20) NOT NULL,
+  actor_id VARCHAR(40) NOT NULL,
+  actor_name VARCHAR(120) NOT NULL,
+  action VARCHAR(60) NOT NULL,
+  subject_type VARCHAR(40) NOT NULL,
+  subject_id VARCHAR(40) NULL,
+  detail LONGTEXT NULL,
+  ip VARCHAR(64) NULL,
+  KEY (at), KEY (subject_type, subject_id), KEY (actor_type, actor_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE agents (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(40) NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  title VARCHAR(160) NULL,
+  platform VARCHAR(20) NOT NULL,
+  mission TEXT NULL,
+  human_owner VARCHAR(120) NULL,
+  permission_level TINYINT NOT NULL DEFAULT 2,
+  status VARCHAR(20) NOT NULL DEFAULT 'planned',
+  responsibilities TEXT NULL,
+  prohibited TEXT NULL,
+  definition_status VARCHAR(30) NOT NULL DEFAULT 'proposed',
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE agent_keys (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  agent_id BIGINT UNSIGNED NOT NULL,
+  key_hash CHAR(64) NOT NULL UNIQUE,
+  prefix VARCHAR(16) NOT NULL,
+  created_by VARCHAR(80) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_used_at DATETIME NULL,
+  revoked_at DATETIME NULL,
+  FOREIGN KEY (agent_id) REFERENCES agents(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE opportunities (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(200) NOT NULL,
+  organization VARCHAR(200) NOT NULL,
+  type VARCHAR(30) NOT NULL,
+  layer VARCHAR(30) NULL,
+  pillar VARCHAR(20) NULL,
+  stage VARCHAR(20) NOT NULL DEFAULT 'new',
+  jurisdiction CHAR(2) NULL,
+  geography VARCHAR(200) NULL,
+  source_url VARCHAR(1000) NULL,
+  evidence_status VARCHAR(30) NOT NULL DEFAULT 'verification_required',
+  why_fits TEXT NULL,
+  decision_maker VARCHAR(200) NULL,
+  value_low DECIMAL(14,2) NULL,
+  value_high DECIMAL(14,2) NULL,
+  value_basis VARCHAR(500) NULL,
+  deadline DATE NULL,
+  reminder_days INT NOT NULL DEFAULT 14,
+  eligibility TEXT NULL,
+  confidence VARCHAR(10) NULL,
+  offer TEXT NULL,
+  next_action VARCHAR(500) NULL,
+  next_action_due DATE NULL,
+  agent_id BIGINT UNSIGNED NULL,
+  c_fit TINYINT NULL,
+  c_value TINYINT NULL,
+  c_access TINYINT NULL,
+  c_timing TINYINT NULL,
+  c_expansion TINYINT NULL,
+  q_need TINYINT NULL,
+  q_reach TINYINT NULL,
+  q_participation TINYINT NULL,
+  q_partnership TINYINT NULL,
+  q_learning TINYINT NULL,
+  hubspot_deal_id VARCHAR(40) NULL UNIQUE,
+  hubspot_state VARCHAR(20) NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1,
+  FOREIGN KEY (agent_id) REFERENCES agents(id), KEY (stage), KEY (deadline)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE requirements (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  opportunity_id BIGINT UNSIGNED NOT NULL,
+  label VARCHAR(300) NOT NULL,
+  kind VARCHAR(20) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'unknown',
+  note TEXT NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1,
+  FOREIGN KEY (opportunity_id) REFERENCES opportunities(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE sources (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  opportunity_id BIGINT UNSIGNED NOT NULL,
+  title VARCHAR(300) NOT NULL,
+  url VARCHAR(1000) NULL,
+  evidence_status VARCHAR(30) NOT NULL DEFAULT 'verification_required',
+  checked_on DATE NULL,
+  note TEXT NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1,
+  FOREIGN KEY (opportunity_id) REFERENCES opportunities(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE findings (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  category VARCHAR(30) NOT NULL,
+  title VARCHAR(300) NOT NULL,
+  summary TEXT NOT NULL,
+  organization VARCHAR(200) NULL,
+  jurisdiction CHAR(2) NULL,
+  source_url VARCHAR(1000) NULL,
+  evidence_status VARCHAR(30) NOT NULL DEFAULT 'verification_required',
+  found_on DATE NULL,
+  deadline DATE NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'new',
+  agent_id BIGINT UNSIGNED NULL,
+  opportunity_id BIGINT UNSIGNED NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1,
+  FOREIGN KEY (agent_id) REFERENCES agents(id), FOREIGN KEY (opportunity_id) REFERENCES opportunities(id), KEY (category, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE coverage (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  jurisdiction CHAR(2) NOT NULL,
+  category VARCHAR(30) NOT NULL,
+  researched_on DATE NOT NULL,
+  sources_checked TEXT NOT NULL,
+  findings_count INT NOT NULL DEFAULT 0,
+  note TEXT NULL,
+  agent_id BIGINT UNSIGNED NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1,
+  FOREIGN KEY (agent_id) REFERENCES agents(id), KEY (jurisdiction, researched_on)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE campaigns (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  kind VARCHAR(20) NOT NULL DEFAULT 'campaign',
+  status VARCHAR(20) NOT NULL DEFAULT 'planning',
+  layer VARCHAR(30) NULL,
+  pillar VARCHAR(20) NULL,
+  starts_on DATE NULL,
+  ends_on DATE NULL,
+  goal VARCHAR(500) NULL,
+  hubspot_ref VARCHAR(500) NULL,
+  leads INT NULL,
+  registrations INT NULL,
+  paid INT NULL,
+  metrics_source VARCHAR(300) NULL,
+  metrics_as_of DATE NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE tasks (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(300) NOT NULL,
+  brief TEXT NULL,
+  agent_id BIGINT UNSIGNED NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'assigned',
+  priority VARCHAR(10) NOT NULL DEFAULT 'normal',
+  due_on DATE NULL,
+  opportunity_id BIGINT UNSIGNED NULL,
+  campaign_id BIGINT UNSIGNED NULL,
+  deliverable TEXT NULL,
+  deliverable_url VARCHAR(1000) NULL,
+  delivered_at DATETIME NULL,
+  review_note TEXT NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1,
+  FOREIGN KEY (agent_id) REFERENCES agents(id), FOREIGN KEY (opportunity_id) REFERENCES opportunities(id), FOREIGN KEY (campaign_id) REFERENCES campaigns(id), KEY (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE segments (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  definition TEXT NOT NULL,
+  hubspot_list_ref VARCHAR(500) NULL,
+  consent_basis VARCHAR(300) NULL,
+  size INT NULL,
+  size_as_of DATE NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE drafts (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(300) NOT NULL,
+  kind VARCHAR(20) NOT NULL,
+  campaign_id BIGINT UNSIGNED NULL,
+  segment_id BIGINT UNSIGNED NULL,
+  body MEDIUMTEXT NOT NULL,
+  scheduled_on DATE NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'draft',
+  agent_id BIGINT UNSIGNED NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1,
+  FOREIGN KEY (campaign_id) REFERENCES campaigns(id), FOREIGN KEY (segment_id) REFERENCES segments(id), FOREIGN KEY (agent_id) REFERENCES agents(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE operations (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(300) NOT NULL,
+  layer VARCHAR(30) NOT NULL,
+  pillar VARCHAR(20) NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'planned',
+  owner VARCHAR(120) NULL,
+  due_on DATE NULL,
+  link VARCHAR(1000) NULL,
+  notes TEXT NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE knowledge (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(200) NOT NULL UNIQUE,
+  category VARCHAR(40) NOT NULL,
+  purpose TEXT NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE knowledge_versions (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  knowledge_id BIGINT UNSIGNED NOT NULL,
+  label VARCHAR(60) NOT NULL,
+  url VARCHAR(1000) NOT NULL,
+  change_note TEXT NULL,
+  evidence_status VARCHAR(30) NOT NULL DEFAULT 'proposed',
+  effective_on DATE NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1,
+  FOREIGN KEY (knowledge_id) REFERENCES knowledge(id), UNIQUE KEY (knowledge_id, label)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE approvals (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  kind VARCHAR(30) NOT NULL,
+  title VARCHAR(300) NOT NULL,
+  detail TEXT NULL,
+  recommendation TEXT NULL,
+  consequence TEXT NULL,
+  due_on DATE NULL,
+  subject_type VARCHAR(40) NULL,
+  subject_id BIGINT UNSIGNED NULL,
+  subject_version INT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  requested_by VARCHAR(120) NOT NULL,
+  decided_by VARCHAR(120) NULL,
+  decided_at DATETIME NULL,
+  decision_note TEXT NULL,
+  created_by VARCHAR(80) NOT NULL DEFAULT 'system',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  archived_at DATETIME NULL,
+  version INT NOT NULL DEFAULT 1,
+  KEY (status), KEY (subject_type, subject_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE hubspot_deals (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  deal_id VARCHAR(40) NOT NULL UNIQUE,
+  name VARCHAR(500) NULL,
+  pipeline_label VARCHAR(200) NULL,
+  stage_label VARCHAR(200) NULL,
+  stage_order INT NOT NULL DEFAULT 0,
+  is_closed TINYINT NOT NULL DEFAULT 0,
+  is_won TINYINT NOT NULL DEFAULT 0,
+  amount DECIMAL(16,2) NULL,
+  close_date DATE NULL,
+  next_step TEXT NULL,
+  hs_updated_at VARCHAR(40) NULL,
+  sync_id CHAR(36) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE integrations (
+  id VARCHAR(20) PRIMARY KEY,
+  last_checked_at DATETIME NULL,
+  last_success_at DATETIME NULL,
+  last_error VARCHAR(500) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
