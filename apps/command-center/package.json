@@ -1,0 +1,32 @@
+{
+  "name": "wrts-command-center",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Private WRTS business Command Center: growth pipeline, intelligence, AI workforce, marketing and operations.",
+  "author": "We Run These Streetz LLC",
+  "license": "UNLICENSED",
+  "main": "server.js",
+  "scripts": {
+    "build": "vite build",
+    "start": "node server.js",
+    "migrate": "node scripts/migrate.js",
+    "user:link": "node scripts/user-link.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test test/api.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "5.3.1",
+    "@vitejs/plugin-react": "5.0.4",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
+    "helmet": "9.0.0",
+    "mysql2": "3.27.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "vite": "7.3.8"
+  }
+}

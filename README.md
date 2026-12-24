@@ -67,3 +67,7 @@ Prototype surfaces:
 All metrics and analytics are sample data until live integrations are connected. Registration, payments, timing, and live tracking remain external specialist capabilities.
 
 See `docs/EVENTOS_ARCHITECTURE.md` for architecture, PLV formulas, production data sources, and guardrails.
+
+## Command Center application
+
+The private business Command Center is a separate application in `apps/command-center`, with its own dependencies, database and deployment. See its README.

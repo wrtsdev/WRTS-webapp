@@ -25,3 +25,30 @@ jobs:
 
       - name: Validate production build
         run: npm run check
+
+  command-center:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/command-center
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: cc_test
+          MARIADB_USER: cc
+          MARIADB_PASSWORD: cc
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: apps/command-center/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - run: npm test
