@@ -2,7 +2,7 @@
 
 Private business application for the owner of We Run These Streetz LLC. Lives in `apps/command-center` and is built and deployed separately from the public website at the repository root.
 
-**Status:** built and tested against a local database and a mock HubSpot server. Not yet deployed, and not yet run against the live HubSpot account. Per `docs/SOURCE_OF_TRUTH_STANDARD.md`, do not describe it as live until the checks in `docs/DEPLOYMENT.md` pass.
+**Status:** deployed at https://command.werunthesestreetz.com on 23 December 2026. HubSpot has been tested only against a mock server, and no agents are connected yet. Per `docs/SOURCE_OF_TRUTH_STANDARD.md`, do not describe it as fully operational until the checks in `docs/DEPLOYMENT.md` pass.
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): decisions, data ownership, security
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Hostinger setup, HubSpot, agents, recovery
