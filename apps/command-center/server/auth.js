@@ -19,7 +19,7 @@ async function verify(pw, stored) {
   const [salt, hash] = stored.split(':').map((s) => Buffer.from(s, 'base64'));
   return crypto.timingSafeEqual(await scrypt(pw, salt, 64, opts), hash);
 }
-const dummy = await hashPassword(token());
+const dummy = hashPassword(token()); // a promise: Hostinger loads the app with require(), which forbids top-level await
 
 export function checkPassword(pw) {
   if (typeof pw !== 'string' || pw.length < 12) throw new HttpError(422, 'Use a password of at least 12 characters');
@@ -79,7 +79,7 @@ export async function login(req, res) {
   if (typeof email !== 'string' || typeof password !== 'string' || password.length > 200) throw new HttpError(422, 'Enter your email and password');
   const u = await one('SELECT *, locked_until > UTC_TIMESTAMP() AS locked FROM users WHERE email = ?', [email.trim().toLowerCase()]);
   const usable = u?.password_hash && u.is_active && !u.locked;
-  const ok = await verify(password, u?.password_hash || dummy);
+  const ok = await verify(password, u?.password_hash || await dummy);
   if (!usable || !ok) {
     if (usable) {
       await pool.query(`UPDATE users SET locked_until = IF(failed_logins + 1 >= 8, UTC_TIMESTAMP() + INTERVAL 15 MINUTE, NULL),

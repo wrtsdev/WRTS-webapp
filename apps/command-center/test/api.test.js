@@ -248,3 +248,14 @@ test('due today is not overdue, and yesterday is', async () => {
   await owner('POST', '/api/r/tasks', { title: 'Late', agent_id: 4, due_on: y }); assert.equal(await overdue(), 1);
   assert.equal((await owner('GET', '/api/overview')).status, 200);
 });
+
+test('the entry file starts when loaded with require(), as Hostinger does', async () => {
+  const { spawn } = await import('node:child_process');
+  const p = spawn(process.execPath, ['-e', "require('./server.js')"], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: '3977' } });
+  let out = ''; p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d));
+  try {
+    for (let i = 0; i < 50 && !out.includes('listening') && p.exitCode === null; i++) await new Promise((r) => setTimeout(r, 100));
+    assert.match(out, /listening/, out);
+    assert.equal((await (await fetch('http://127.0.0.1:3977/api/health')).json()).ok, true);
+  } finally { p.kill(); }
+});
